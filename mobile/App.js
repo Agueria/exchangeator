@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, Pressable, StatusBar as RNStatusBar, StyleSheet, Text, View } from 'react-native';
 import LoginScreen from './src/screens/LoginScreen';
+import RegisterScreen from './src/screens/RegisterScreen';
 import WalletScreen from './src/screens/WalletScreen';
 import FundScreen from './src/screens/FundScreen';
 import RatesScreen from './src/screens/RatesScreen';
@@ -19,6 +20,7 @@ export default function App() {
   // Logged-in user ({ email, expiresAt }) or null: then only the login screen is shown.
   const [user, setUser] = useState(null);
   const [expired, setExpired] = useState(false);
+  const [registering, setRegistering] = useState(false);
   const [tab, setTab] = useState('wallet');
   // Last wallet confirmed by the service, shared by both screens.
   const [wallet, setWallet] = useState(null);
@@ -34,6 +36,7 @@ export default function App() {
 
   function onLoggedIn(u) {
     setExpired(false);
+    setRegistering(false);
     setTab('wallet');
     setUser(u);
   }
@@ -63,12 +66,16 @@ export default function App() {
       <View style={styles.body}>
         {!user ? (
           <>
-            {expired ? (
+            {expired && !registering ? (
               <View style={{ paddingHorizontal: 20 }}>
                 <Notice tone="warning" title="Session ended">Please log in again.</Notice>
               </View>
             ) : null}
-            <LoginScreen onLoggedIn={onLoggedIn} />
+            {registering ? (
+              <RegisterScreen onLoggedIn={onLoggedIn} onBack={() => setRegistering(false)} />
+            ) : (
+              <LoginScreen onLoggedIn={onLoggedIn} onRegister={() => setRegistering(true)} />
+            )}
           </>
         ) : tab === 'wallet' ? (
           <WalletScreen wallet={wallet} onWallet={setWallet} />

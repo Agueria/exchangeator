@@ -6,7 +6,7 @@ import Notice from '../components/Notice';
 
 // Login (F2). The service checks the password and returns a session token;
 // the app sends it as "Authorization: Bearer <token>" on every later request.
-export default function LoginScreen({ onLoggedIn }) {
+export default function LoginScreen({ onLoggedIn, onRegister }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [state, setState] = useState('idle'); // idle | sending | error
@@ -70,7 +70,11 @@ export default function LoginScreen({ onLoggedIn }) {
         </Notice>
       ) : null}
 
-      <Text style={[styles.muted, { marginTop: 24 }]}>Demo account: test@exchangeator.local / test1234</Text>
+      <Pressable onPress={onRegister} hitSlop={8} style={{ marginTop: 24 }}>
+        <Text style={styles.link}>No account yet? Create one</Text>
+      </Pressable>
+
+      <Text style={[styles.muted, { marginTop: 16 }]}>Demo account: test@exchangeator.local / test1234</Text>
     </View>
   );
 }
@@ -83,4 +87,5 @@ const styles = StyleSheet.create({
   button: { marginTop: 20, backgroundColor: '#1f5fa8', borderRadius: 8, padding: 14, alignItems: 'center' },
   buttonBusy: { backgroundColor: '#7a9cc4' },
   buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  link: { color: '#1f5fa8', fontSize: 15 },
 });
