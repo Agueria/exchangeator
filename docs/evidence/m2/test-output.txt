@@ -1,41 +1,55 @@
 # exchangeator server - npm test
-# 2026-11-29 10:52 +03 | branch m2 | Node v24.22.1 | Linux
+# 2026-11-29 11:09 +03 | branch m2 | Node v24.22.1 | Linux
 $ npm test
-✔ login with the seeded demo user returns a 24 h session token stored in the database (94.338154ms)
-✔ passwords are stored as bcrypt hashes, never in plain text (1.517079ms)
-✔ login with a wrong password or unknown email gives 401 INVALID_CREDENTIALS (74.933971ms)
-✔ protected endpoints answer 401 without a token, with a bad token and with an expired token (92.186657ms)
-✔ unauthenticated fund request writes nothing to the database (3.264478ms)
-✔ authenticated read then database-backed write with the same token (71.866984ms)
-✔ register creates a separate user who cannot see the demo user's data (266.845727ms)
-✔ logout deletes the session token (67.645181ms)
-✔ a Lab 05 database with the placeholder hash gets the demo password on start (9.301324ms)
-✔ GET /rates needs a session token (97.244059ms)
-✔ GET /rates via the test substitute returns USD, EUR, GBP bid/ask and stores them in rate_cache (72.591593ms)
-✔ a second request within 30 minutes is answered from the database cache (77.255148ms)
+✔ login with the seeded demo user returns a 24 h session token stored in the database (101.37076ms)
+✔ passwords are stored as bcrypt hashes, never in plain text (1.442445ms)
+✔ login with a wrong password or unknown email gives 401 INVALID_CREDENTIALS (77.434577ms)
+✔ protected endpoints answer 401 without a token, with a bad token and with an expired token (84.810225ms)
+✔ unauthenticated fund request writes nothing to the database (2.910047ms)
+✔ authenticated read then database-backed write with the same token (71.257344ms)
+✔ register creates a separate user who cannot see the demo user's data (330.018275ms)
+✔ logout deletes the session token (69.289604ms)
+✔ a Lab 05 database with the placeholder hash gets the demo password on start (10.193708ms)
+✔ each user is connected only to their own wallet and transactions (same requestId too) (247.729552ms)
+✔ history and rates are also rejected at the service without a token, whatever the app shows (5.783362ms)
+✔ GET /rates/{code}/history needs a session token (101.606315ms)
+✔ history via the test substitute: NBP table C series for the date range, stored in rate_history (88.132139ms)
+✔ a range without any NBP table gives an empty list, not an error (70.942145ms)
+✔ history input is validated at the service (81.227424ms)
+✔ ?days=N means the last N Polish calendar days up to today (1.228642ms)
+rates history: nbp failed (ECONNREFUSED), serving stored points
+✔ NBP unreachable: stored history points are served with stale: true (182.355493ms)
+rates history: nbp failed (ECONNREFUSED)
+✔ NBP unreachable and nothing stored for the range: 503 RATE_UNAVAILABLE (69.401473ms)
+rates history: nbp failed (NBP series for USD has an invalid point)
+✔ an invalid NBP series is refused and not stored (71.185345ms)
+✔ live NBP adapter: series URL, 404 "Brak danych" = empty series, other errors fail (fake fetch) (1.446057ms)
+✔ GET /rates needs a session token (105.603461ms)
+✔ GET /rates via the test substitute returns USD, EUR, GBP bid/ask and stores them in rate_cache (76.635959ms)
+✔ a second request within 30 minutes is answered from the database cache (83.686047ms)
 rates: nbp failed (ECONNREFUSED), serving cached table
-✔ NBP unreachable: the last cached table is served with stale: true (141.510435ms)
+✔ NBP unreachable: the last cached table is served with stale: true (234.224613ms)
 rates: nbp failed (ECONNREFUSED)
-✔ NBP unreachable and nothing cached: 503 RATE_UNAVAILABLE (66.590664ms)
+✔ NBP unreachable and nothing cached: 503 RATE_UNAVAILABLE (68.725243ms)
 rates: nbp failed (NBP answer is not a table C)
 rates: nbp failed (NBP table C has no valid bid/ask for EUR)
-✔ an answer that is not a valid table C is refused and not cached (134.756384ms)
-✔ live NBP adapter asks the table C URL and reports HTTP errors (fake fetch, no network) (1.414597ms)
-✔ RATES_SOURCE selects the adapter (0.685332ms)
-✔ GET /health answers ok (97.494559ms)
-✔ read path: GET /wallet returns four simulated balances (73.695813ms)
-✔ write path: POST /wallet/fund stores the transaction and the new balance (74.113616ms)
-✔ same requestId twice: one operation, second answer is replayed (N6) (74.613663ms)
-✔ same requestId with a different amount is a conflict (69.468205ms)
-✔ invalid input is rejected at the service boundary with a clear error (71.530722ms)
-✔ broken JSON gives a validation error, unknown route gives 404 (68.646737ms)
-✔ GET /transactions lists the operation and GET /transactions/{requestId} finds it (73.559981ms)
-ℹ tests 25
+✔ an answer that is not a valid table C is refused and not cached (140.406932ms)
+✔ live NBP adapter asks the table C URL and reports HTTP errors (fake fetch, no network) (1.440435ms)
+✔ RATES_SOURCE selects the adapter (0.899272ms)
+✔ GET /health answers ok (100.829133ms)
+✔ read path: GET /wallet returns four simulated balances (82.709713ms)
+✔ write path: POST /wallet/fund stores the transaction and the new balance (70.99737ms)
+✔ same requestId twice: one operation, second answer is replayed (N6) (73.241368ms)
+✔ same requestId with a different amount is a conflict (80.803701ms)
+✔ invalid input is rejected at the service boundary with a clear error (108.81821ms)
+✔ broken JSON gives a validation error, unknown route gives 404 (69.787454ms)
+✔ GET /transactions lists the operation and GET /transactions/{requestId} finds it (75.503061ms)
+ℹ tests 36
 ℹ suites 0
-ℹ pass 25
+ℹ pass 36
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 802.910105
+ℹ duration_ms 1132.551563
 exit code: 0

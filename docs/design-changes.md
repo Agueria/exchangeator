@@ -45,5 +45,11 @@ updated with these changes (not yet done at M2).
 | 16 | `GET /rates` also returns `source` (`nbp`, `fixture` or `cache`). | Makes the boundary visible in the demo. |
 | 17 | The whole table C is requested (`/exchangerates/tables/C/`) instead of one request per currency. | One request gives USD, EUR and GBP with the same table number and date. |
 | 18 | The app's fourth screen (Rates) was added to the two-tab navigation as a third tab. | Still no router needed. |
+| 19 | New table `rate_history (code, effective_date, table_no, bid_e4, ask_e4, fetched_at)`, primary key `(code, effective_date)`. | Historical rates (F6) can be shown when NBP is unreachable; the ERD gets one more entity without relations. |
+| 20 | `GET /rates/{code}/history` also accepts `?from&to` and returns `from`, `to`, `fetchedAt`, `stale`, `source` and the NBP table number per point. | Reproducible tests with the saved series; the client can say when the data was obtained. |
+| 21 | NBP `404 "Brak danych"` for a range is treated as an empty history, not as a failure. | NBP answers 404 for weekend-only ranges. |
+| 22 | The rate history is a view inside the Rates tab (tap a currency), not a separate tab. | Keeps navigation simple. |
+| 23 | Registration screen in the app; after `201` it logs in with the same credentials. | Lab 07 asks for registration and login in the client. |
 
-No change to the ERD or the tables.
+The ERD (`docs/diagrams/erd.drawio`) and the class diagrams still show the M1
+design and are to be redrawn with changes 7-23.

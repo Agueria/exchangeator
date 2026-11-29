@@ -158,7 +158,8 @@ lists every variable with a safe default.
 | server | `DATABASE_FILE` | `./data/exchange.db` | SQLite file |
 | server | `RATES_SOURCE` | `nbp` | `nbp` = live NBP API, `fixture` = saved NBP answer, no network (test substitute) |
 | server | `NBP_API_URL` | `https://api.nbp.pl/api` | NBP base URL (optional) |
-| server | `RATES_FIXTURE_FILE` | `src/rates/fixtures/nbp-table-c.json` | File used by `RATES_SOURCE=fixture` (optional) |
+| server | `RATES_FIXTURE_FILE` | `src/rates/fixtures/nbp-table-c.json` | Current table used by `RATES_SOURCE=fixture` (optional) |
+| server | `RATES_FIXTURE_SERIES_FILE` | `src/rates/fixtures/nbp-series-c.json` | History used by `RATES_SOURCE=fixture` (optional) |
 | mobile | `EXPO_PUBLIC_API_URL` | - | Address of the service, e.g. `http://192.168.1.11:3000` |
 
 ### Implemented functions (milestone M2)
@@ -166,26 +167,57 @@ lists every variable with a safe default.
 | Function | Where | Requirement | Evidence |
 |---|---|---|---|
 | Service reachability | `GET /health` | N3, N9 | tests |
-| Registration (API only, no screen yet) | `POST /auth/register`: bcrypt hash, four empty wallets in one DB transaction | F1 | `server/test/auth.test.js` |
+| Registration | `POST /auth/register`: bcrypt hash, four empty wallets in one DB transaction, `409 EMAIL_TAKEN`; app "Create account" screen (logs in afterwards) | F1 | tests, screenshots |
 | Login | `POST /auth/login`: bcrypt check, random 256-bit session token stored in `sessions`, valid 24 h; app Login screen | F2 | tests, screenshots |
 | Logout | `POST /auth/logout` deletes the token; app "Log out" | F3 | tests, screenshots |
-| Protected endpoints | `Authorization: Bearer <token>`; missing, unknown or expired token -> `401 UNAUTHORIZED` | F2 | tests |
+| Authorisation at the service | `Authorization: Bearer <token>` on every endpoint except `/health` and `/auth/register|login`; missing, unknown or expired token -> `401 UNAUTHORIZED`, checked in the service whatever the app shows | F2, F3 | tests, curl transcript |
+| Users connected to their own records | the user id comes only from the token; every wallet/transaction query is filtered by it; another user's `requestId` -> `404` | F9-F11 | `auth.test.js` |
 | Authenticated read | `GET /wallet`: the logged-in user's four simulated balances; app Wallet screen | F9 | tests, screenshots |
 | Database-backed write | `POST /wallet/fund`: transaction row + balance in one SQLite transaction; app Add PLN screen | F4 | tests, screenshots, SQLite rows |
 | Duplicate protection | same `requestId` -> one effect, `200 replayed`; different content -> `409` | N6 | tests |
-| Transaction history / status | `GET /transactions`, `GET /transactions/{requestId}` (own operations only) | F10, F11 (API) | tests |
-| Exchange rates (external data) | `GET /rates`: NBP table C bid/ask for USD, EUR, GBP via an adapter; cached 30 min in `rate_cache`; stale cache if NBP is down, `503` if nothing cached; app Rates screen | F5 | tests, screenshots |
-| External-data test substitute | `RATES_SOURCE=fixture`: saved real NBP answer; tests also use fake adapters and block network access | - | `server/test/rates.test.js` |
-| Mobile error handling | 10 s timeout, network vs. validation vs. auth errors, 401 -> back to login, `requestId` reused on retry | N2, N6 | Lab 06 evidence |
+| Transaction history / status | `GET /transactions`, `GET /transactions/{requestId}` (own operations only; no app screen yet) | F10, F11 (API) | tests |
+| Current exchange rates (external data) | `GET /rates`: NBP table C bid/ask for USD, EUR, GBP via an adapter; cached 30 min in `rate_cache`; app Rates screen with table number, effective date and fetch time | F5 | tests, screenshots |
+| Historical exchange rates (external data) | `GET /rates/{code}/history?days=1..90` or `?from&to`: NBP table C series, stored in `rate_history`; app history view (7/30/90 days) | F6 | `history.test.js`, screenshots |
+| External-data failure in the client | NBP down: saved data with `stale: true` and a "Rates may be out of date" banner with the save time; nothing saved: `503 RATE_UNAVAILABLE` and "Exchange rates unavailable" | F5, F6, N11 (display part) | tests, screenshots 13-15 |
+| External-data test substitute | `RATES_SOURCE=fixture`: saved real NBP answers (current table and 90-day series); tests also use fake adapters and block network access | - | `rates.test.js`, `history.test.js` |
+| Mobile error handling | 10 s timeout, network vs. validation vs. auth errors, 401 -> back to login, `requestId` reused on retry, last confirmed data kept when a refresh fails | N2, N6 | screenshots 11, 12, 16 |
+
+### Authorisation model (Lab 07)
+
+- **Caller identity:** `POST /auth/login` returns an opaque random token; the service
+  looks it up in `sessions` (not expired) and takes the user id from there
+  (`server/src/middleware/auth.js`). A user id sent by the app is never trusted.
+- **Access checks:** wallets and transactions are always read and written with
+  `WHERE user_id = <user from the token>`; `UNIQUE (user_id, request_id)` keeps two
+  users' request ids apart. Rates are shared public data but still require login.
+- **Administrative functions:** Project A has none, so there is no admin role.
+- **Rejection at the service:** requests without a valid token get `401` in the
+  service, independently of what the app hides or shows (tested with direct HTTP
+  requests in `auth.test.js`).
+
+### Signed-in view during connection loss (Lab 07)
+
+The app never invents a successful operation. When the service cannot be reached
+while logged in:
+
+- Wallet keeps the balances the server last confirmed, with "Confirmed by the
+  server at HH:MM", and says they could not be refreshed (screenshot 11).
+- Add PLN shows "No connection to the server" or "No answer yet" and never
+  "Added"; a retry reuses the same `requestId`, so the money is added at most once
+  (screenshot 12).
+- If the token is rejected (`401`, e.g. expired), the app forgets it and shows the
+  login screen with "Session ended" (screenshot 16).
+- The token is kept in memory only, so the user stays signed in while the app is open.
+  Offline cache across restarts and the full recovery flow are Labs 10-13.
 
 ### Known gaps (planned for later labs / M3)
 
-- Buy and sell (`POST /transactions/buy`, `/sell`, F7, F8) and the 7-day rate freshness rule for trading (N11): Lab 09.
-- Historical rates (`GET /rates/{code}/history`, F6) and a transaction history screen in the app (F10): not implemented yet.
-- No registration screen in the app; accounts are created with `POST /auth/register` or the seeded demo user.
-- The app keeps the session token in memory only: closing the app logs the user out. No offline cache, no automatic retries of reads (N4), no "Status unknown - checking" recovery flow or synchronisation after reconnect (N5, N7-N9): Labs 10-13.
+- Buy and sell (`POST /transactions/buy`, `/sell`, F7, F8) and the 7-day rate freshness rule that refuses trades (N11): Lab 09.
+- No transaction history screen in the app yet (F10; the API exists).
+- The app keeps the session token in memory only: closing the app logs the user out. No offline cache on the device, no automatic retries of reads (N4), no "Status unknown - checking" recovery flow or synchronisation after reconnect (N5, N7-N9): Labs 10-13.
 - Plain HTTP on the local network (demo setup), no login rate limiting.
-- UML class diagrams and the report are not yet updated for the Lab 06-08 changes ([docs/design-changes.md](docs/design-changes.md)).
+- The editable UML class diagrams, the ERD (new table `rate_history`) and the report are not yet redrawn for the Lab 06-08 changes; every difference is listed in [docs/design-changes.md](docs/design-changes.md).
+- The fixture history covers 2026-08-31..2026-11-27 only; `?days=N` in fixture mode returns the saved days that fall in the range.
 
 ### Progress
 
@@ -193,8 +225,8 @@ lists every variable with a safe default.
 |---|---|---|
 | 05 | Service + SQLite: `GET /wallet` (read), `POST /wallet/fund` (write) with validation and duplicate protection, 8 automated tests | [docs/evidence/lab05.md](docs/evidence/lab05.md) |
 | 06 | Expo app: Wallet and Add PLN screens over HTTP; loading, success and error states; validation error vs. no connection; 10 s timeout | [docs/evidence/lab06/](docs/evidence/lab06/) |
-| 07 | Login with bcrypt hashes and 24 h session tokens in SQLite; all wallet/transaction endpoints need the token; Login screen and Log out in the app | [docs/evidence/m2/](docs/evidence/m2/) |
-| 08 | NBP table C behind an adapter (`GET /rates`), 30 min cache in SQLite, stale fallback, fixture test substitute; Rates screen; 25 automated tests | [docs/evidence/m2/](docs/evidence/m2/) |
+| 07 | Registration and login with bcrypt hashes and 24 h session tokens in SQLite; every wallet/transaction/rates endpoint needs the token; users see only their own records; Create account, Login and Log out in the app | [docs/evidence/m2/](docs/evidence/m2/) |
+| 08 | Current and historical NBP table C rates behind an adapter (`GET /rates`, `GET /rates/{code}/history`), stored in SQLite, stale fallback and 503, fixture test substitute; Rates and history screens show stale / unavailable data; 36 automated tests | [docs/evidence/m2/](docs/evidence/m2/) |
 
 Changes against the M1 design: [docs/design-changes.md](docs/design-changes.md).
 
@@ -212,18 +244,33 @@ Changes against the M1 design: [docs/design-changes.md](docs/design-changes.md).
 ### External-data boundary and test substitute (implemented in Lab 08)
 
 Only `server/src/rates/` knows where rates come from. The rest of the service uses
-one interface, `fetchTableC()`, and gets one of two adapters at start-up:
+one interface, `fetchTableC()` and `fetchSeriesC(code, from, to)`, and gets one of
+two adapters at start-up:
 
 | `RATES_SOURCE` | Adapter | Used for |
 |---|---|---|
-| `nbp` (default) | `nbpSource.js`: `GET https://api.nbp.pl/api/exchangerates/tables/C/?format=json`, 5 s timeout | normal running, live demo |
-| `fixture` | `fixtureSource.js`: a saved, real NBP table C answer (`src/rates/fixtures/nbp-table-c.json`) | automated tests, offline demo |
+| `nbp` (default) | `nbpSource.js`: `GET https://api.nbp.pl/api/exchangerates/tables/C/?format=json` and `.../rates/C/{code}/{from}/{to}/?format=json`, 5 s timeout | normal running, live demo |
+| `fixture` | `fixtureSource.js`: saved, real NBP answers (`src/rates/fixtures/nbp-table-c.json`, `nbp-series-c.json` with USD/EUR/GBP 2026-08-31..2026-11-27), filtered by date like NBP | automated tests, offline demo |
 
-`rateService.js` validates the answer (table C, USD/EUR/GBP present, positive
-bid/ask), stores it in `rate_cache` and reuses it for 30 minutes. If the adapter
-fails, the last cached table is returned with `"stale": true`; with no cache the
-answer is `503 RATE_UNAVAILABLE`. The tests use the fixture or fake adapters and
-replace `fetch` with a function that throws, so `npm test` never reaches the network.
+`rateService.js` validates every answer (table C, USD/EUR/GBP present, positive
+bid/ask, valid dates) before storing it: the current table in `rate_cache` (reused
+for 30 minutes), history points in `rate_history`. NBP's `404 "Brak danych"` for a
+range without any table (weekend, holiday) is an empty list, not an error. The
+tests use the fixture or fake adapters and replace `fetch` with a function that
+throws, so `npm test` never reaches the network.
+
+### Unavailable sources
+
+| Situation | Service answer | What the app shows |
+|---|---|---|
+| NBP reachable | fresh data, `"stale": false`, `source` = `nbp` (or `cache` within 30 min for the current table) | rates with table number, effective date and the time the server fetched them |
+| NBP unreachable, timeout (5 s), HTTP error or an invalid answer; data saved earlier | saved data, `"stale": true`, `source` = `cache`, `fetchedAt` = when it was saved | yellow "Rates may be out of date" with the save time |
+| NBP unreachable and nothing saved for this request | `503 RATE_UNAVAILABLE` | red "Exchange rates unavailable" and "Try again"; no numbers are invented |
+| No internet in the lab | start with `RATES_SOURCE=fixture` | same screens, data from the saved NBP answers (`source` = `fixture`) |
+| The service itself unreachable | - | "Could not load the rates" / "Cannot reach the server" (network error, not a rate problem) |
+
+NBP publishes table C on Polish business days only; the newest table may be from
+an earlier day, which is why the effective date is always shown.
 
 ## Network behaviour policies (confirmed in Lab 02)
 
