@@ -57,7 +57,9 @@ export default function RatesScreen() {
             </Pressable>
           ))}
           <Text style={styles.muted}>{`Table ${rates.table}, effective ${rates.effectiveDate}`}</Text>
-          <Text style={styles.muted}>{`Fetched from NBP by the server: ${when(rates.fetchedAt)}`}</Text>
+          <Text style={styles.muted}>
+            {`${rates.stale ? 'Saved by the server' : rates.source === 'fixture' ? 'Loaded by the server from the saved NBP answer (test substitute)' : 'Fetched from NBP by the server'}: ${when(rates.fetchedAt)}`}
+          </Text>
         </View>
       ) : null}
 

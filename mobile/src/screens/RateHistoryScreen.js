@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getRateHistory } from '../api/endpoints';
-import { RatesProblem, StaleRates } from '../components/RateNotice';
+import { RatesProblem, StaleRates, when } from '../components/RateNotice';
 
 const RANGES = [7, 30, 90];
 
@@ -62,6 +62,7 @@ export default function RateHistoryScreen({ code, onBack }) {
         <View style={styles.card}>
           <Text style={styles.muted}>{`${data.from} – ${data.to}: ${points.length} NBP tables`}</Text>
           {low ? <Text style={styles.muted}>{`We sell: lowest ${low}, highest ${high}`}</Text> : null}
+          <Text style={styles.muted}>{`${data.stale ? 'Saved by the server' : 'Fetched from NBP by the server'}: ${when(data.fetchedAt)}`}</Text>
           <View style={[styles.row, { marginTop: 8 }]}>
             <Text style={[styles.cell, styles.head]}>Date</Text>
             <Text style={[styles.num, styles.head]}>We buy</Text>
