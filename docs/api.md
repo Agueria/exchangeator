@@ -54,7 +54,7 @@ Registration also creates four wallet rows (PLN, USD, EUR, GBP) with balance 0.
 ```
 Request:  { "email": "anna@example.com", "password": "secret123" }
 200 OK
-{ "token": "b1e4...9c", "expiresAt": "2026-11-05T14:32:00Z" }
+{ "token": "b1e4...9c", "expiresAt": "2026-11-05T14:32:00Z", "userId": 7, "email": "anna@example.com" }
 ```
 Errors: `401 INVALID_CREDENTIALS`.
 
@@ -74,6 +74,7 @@ Errors: `401 UNAUTHORIZED`.
   "effectiveDate": "2026-10-12",
   "fetchedAt": "2026-11-04T14:30:12Z",
   "stale": false,
+  "source": "nbp",
   "rates": [
     { "code": "USD", "bid": "3.8813", "ask": "3.9597" },
     { "code": "EUR", "bid": "4.2121", "ask": "4.2971" },
@@ -82,6 +83,8 @@ Errors: `401 UNAUTHORIZED`.
 }
 ```
 `stale: true` means NBP could not be reached and the cached table is returned.
+`source` is `nbp` (fetched now), `cache` (from `rate_cache`, younger than 30 min,
+or stale) or `fixture` (test substitute, `RATES_SOURCE=fixture`).
 Errors: `401 UNAUTHORIZED`, `503 RATE_UNAVAILABLE` (no cached table at all).
 
 ### GET /rates/{code}/history?days=30

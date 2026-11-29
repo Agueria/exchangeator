@@ -26,4 +26,24 @@ No change to the ERD, the tables or the API contract.
 | 10 | Commas are accepted in amounts ("100,50" becomes "100.50"). | Polish keyboards use a comma as the decimal separator. |
 
 The class diagram (`docs/diagrams/class-mobile.drawio`) and the report will be
-updated with these changes for M2.
+updated with these changes (not yet done at M2).
+
+## Lab 07 - Authentication
+
+| # | Change | Reason |
+|---|---|---|
+| 11 | `devUser` and `DEV_USER_ID` are removed; `AuthMiddleware` (`server/src/middleware/auth.js`) maps `Authorization: Bearer <token>` to the user. Routes are unchanged. | As planned in Lab 05 (change 1). |
+| 12 | The login answer also contains `userId` and `email`. | The app shows who is logged in; no extra request. |
+| 13 | The seeded test user gets a real bcrypt hash (password `test1234`); an existing Lab 05 database is upgraded on start. | Demo account for the lab and M2; no manual database edits. |
+| 14 | The app keeps the token in memory only (no secure storage yet). | Keeps M2 small; persistent storage comes with the offline cache (Labs 10-13). |
+
+## Lab 08 - External data (NBP)
+
+| # | Change | Reason |
+|---|---|---|
+| 15 | NBP access is an adapter with one method (`fetchTableC`); `RATES_SOURCE=nbp` uses the live API, `RATES_SOURCE=fixture` a saved real answer. | Documented test substitute: tests and an offline demo never depend on the network. |
+| 16 | `GET /rates` also returns `source` (`nbp`, `fixture` or `cache`). | Makes the boundary visible in the demo. |
+| 17 | The whole table C is requested (`/exchangerates/tables/C/`) instead of one request per currency. | One request gives USD, EUR and GBP with the same table number and date. |
+| 18 | The app's fourth screen (Rates) was added to the two-tab navigation as a third tab. | Still no router needed. |
+
+No change to the ERD or the tables.

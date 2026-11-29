@@ -83,8 +83,8 @@ editable: [docs/diagrams/architecture.drawio](docs/diagrams/architecture.drawio)
 
 ```
 .
-├── mobile/          # Expo (React Native) client, Lab 06 (see mobile/README.md)
-├── server/          # Node.js + Express service + SQLite, Lab 05 (see server/README.md)
+├── mobile/          # Expo (React Native) client, Labs 06-08 (see mobile/README.md)
+├── server/          # Node.js + Express service + SQLite, Labs 05, 07, 08 (see server/README.md)
 │   └── src/db/schema.sql    # database schema, same model as the ERD (Lab 04)
 ├── docs/
 │   ├── architecture.md      # components, data owners, request path
@@ -103,10 +103,11 @@ editable: [docs/diagrams/architecture.drawio](docs/diagrams/architecture.drawio)
 
 ## Getting started
 
-Requirements: Node.js 22, a phone with the **Expo Go** app, phone and laptop on
-the same Wi-Fi.
+Requirements: Node.js 22 or newer, a phone with the **Expo Go** app, phone and
+laptop on the same Wi-Fi. No database server is needed: SQLite is a file that the
+service creates itself.
 
-**1. Web service** (creates the SQLite file and a test user on first start)
+**1. Web service + database** (creates `server/data/exchange.db` and the demo user on first start)
 
 ```
 cd server
@@ -115,7 +116,11 @@ npm run dev
 ```
 
 It prints the address for the phone, for example `reachable at http://192.168.1.11:3000`.
-Run `npm test` for the automated tests.
+Run `npm test` for the automated tests (no network needed).
+
+`better-sqlite3` ships prebuilt binaries for common systems; if `npm install`
+has to compile it, a C++ toolchain is required (Xcode Command Line Tools on macOS,
+`build-essential` on Linux).
 
 **2. Mobile app**
 
@@ -131,18 +136,56 @@ npm install
 npx expo start
 ```
 
-Scan the QR code with Expo Go. Details and troubleshooting:
-[server/README.md](server/README.md), [mobile/README.md](mobile/README.md).
+Scan the QR code with Expo Go and log in with the demo account.
+Details and troubleshooting: [server/README.md](server/README.md), [mobile/README.md](mobile/README.md).
+
+### Demo account
+
+| Email | Password |
+|---|---|
+| `test@exchangeator.local` | `test1234` |
+
+Simulated test data only. More accounts can be created with `POST /auth/register`.
 
 ### Configuration (no secrets in Git)
 
 Each component reads a local `.env` file that is **not** committed; `.env.example`
 lists every variable with a safe default.
 
-| Component | Variables |
-|---|---|
-| server | `PORT`, `DATABASE_FILE`, `DEV_USER_ID` (Lab 05 only, until login exists) |
-| mobile | `EXPO_PUBLIC_API_URL` |
+| Component | Variable | Default | Meaning |
+|---|---|---|---|
+| server | `PORT` | `3000` | Port, all network interfaces |
+| server | `DATABASE_FILE` | `./data/exchange.db` | SQLite file |
+| server | `RATES_SOURCE` | `nbp` | `nbp` = live NBP API, `fixture` = saved NBP answer, no network (test substitute) |
+| server | `NBP_API_URL` | `https://api.nbp.pl/api` | NBP base URL (optional) |
+| server | `RATES_FIXTURE_FILE` | `src/rates/fixtures/nbp-table-c.json` | File used by `RATES_SOURCE=fixture` (optional) |
+| mobile | `EXPO_PUBLIC_API_URL` | - | Address of the service, e.g. `http://192.168.1.11:3000` |
+
+### Implemented functions (milestone M2)
+
+| Function | Where | Requirement | Evidence |
+|---|---|---|---|
+| Service reachability | `GET /health` | N3, N9 | tests |
+| Registration (API only, no screen yet) | `POST /auth/register`: bcrypt hash, four empty wallets in one DB transaction | F1 | `server/test/auth.test.js` |
+| Login | `POST /auth/login`: bcrypt check, random 256-bit session token stored in `sessions`, valid 24 h; app Login screen | F2 | tests, screenshots |
+| Logout | `POST /auth/logout` deletes the token; app "Log out" | F3 | tests, screenshots |
+| Protected endpoints | `Authorization: Bearer <token>`; missing, unknown or expired token -> `401 UNAUTHORIZED` | F2 | tests |
+| Authenticated read | `GET /wallet`: the logged-in user's four simulated balances; app Wallet screen | F9 | tests, screenshots |
+| Database-backed write | `POST /wallet/fund`: transaction row + balance in one SQLite transaction; app Add PLN screen | F4 | tests, screenshots, SQLite rows |
+| Duplicate protection | same `requestId` -> one effect, `200 replayed`; different content -> `409` | N6 | tests |
+| Transaction history / status | `GET /transactions`, `GET /transactions/{requestId}` (own operations only) | F10, F11 (API) | tests |
+| Exchange rates (external data) | `GET /rates`: NBP table C bid/ask for USD, EUR, GBP via an adapter; cached 30 min in `rate_cache`; stale cache if NBP is down, `503` if nothing cached; app Rates screen | F5 | tests, screenshots |
+| External-data test substitute | `RATES_SOURCE=fixture`: saved real NBP answer; tests also use fake adapters and block network access | - | `server/test/rates.test.js` |
+| Mobile error handling | 10 s timeout, network vs. validation vs. auth errors, 401 -> back to login, `requestId` reused on retry | N2, N6 | Lab 06 evidence |
+
+### Known gaps (planned for later labs / M3)
+
+- Buy and sell (`POST /transactions/buy`, `/sell`, F7, F8) and the 7-day rate freshness rule for trading (N11): Lab 09.
+- Historical rates (`GET /rates/{code}/history`, F6) and a transaction history screen in the app (F10): not implemented yet.
+- No registration screen in the app; accounts are created with `POST /auth/register` or the seeded demo user.
+- The app keeps the session token in memory only: closing the app logs the user out. No offline cache, no automatic retries of reads (N4), no "Status unknown - checking" recovery flow or synchronisation after reconnect (N5, N7-N9): Labs 10-13.
+- Plain HTTP on the local network (demo setup), no login rate limiting.
+- UML class diagrams and the report are not yet updated for the Lab 06-08 changes ([docs/design-changes.md](docs/design-changes.md)).
 
 ### Progress
 
@@ -150,6 +193,8 @@ lists every variable with a safe default.
 |---|---|---|
 | 05 | Service + SQLite: `GET /wallet` (read), `POST /wallet/fund` (write) with validation and duplicate protection, 8 automated tests | [docs/evidence/lab05.md](docs/evidence/lab05.md) |
 | 06 | Expo app: Wallet and Add PLN screens over HTTP; loading, success and error states; validation error vs. no connection; 10 s timeout | [docs/evidence/lab06/](docs/evidence/lab06/) |
+| 07 | Login with bcrypt hashes and 24 h session tokens in SQLite; all wallet/transaction endpoints need the token; Login screen and Log out in the app | [docs/evidence/m2/](docs/evidence/m2/) |
+| 08 | NBP table C behind an adapter (`GET /rates`), 30 min cache in SQLite, stale fallback, fixture test substitute; Rates screen; 25 automated tests | [docs/evidence/m2/](docs/evidence/m2/) |
 
 Changes against the M1 design: [docs/design-changes.md](docs/design-changes.md).
 
@@ -163,6 +208,22 @@ Changes against the M1 design: [docs/design-changes.md](docs/design-changes.md).
   published table is used and its `effectiveDate` is shown to the user.
 - If NBP is unreachable the service serves its last cached table with the fetch
   time; it refuses trades when that cache is older than the agreed limit.
+
+### External-data boundary and test substitute (implemented in Lab 08)
+
+Only `server/src/rates/` knows where rates come from. The rest of the service uses
+one interface, `fetchTableC()`, and gets one of two adapters at start-up:
+
+| `RATES_SOURCE` | Adapter | Used for |
+|---|---|---|
+| `nbp` (default) | `nbpSource.js`: `GET https://api.nbp.pl/api/exchangerates/tables/C/?format=json`, 5 s timeout | normal running, live demo |
+| `fixture` | `fixtureSource.js`: a saved, real NBP table C answer (`src/rates/fixtures/nbp-table-c.json`) | automated tests, offline demo |
+
+`rateService.js` validates the answer (table C, USD/EUR/GBP present, positive
+bid/ask), stores it in `rate_cache` and reuses it for 30 minutes. If the adapter
+fails, the last cached table is returned with `"stale": true`; with no cache the
+answer is `503 RATE_UNAVAILABLE`. The tests use the fixture or fake adapters and
+replace `fetch` with a function that throws, so `npm test` never reaches the network.
 
 ## Network behaviour policies (confirmed in Lab 02)
 
@@ -194,8 +255,8 @@ authoritative state.
 
 | Milestone | When | Content | Git revision | Status |
 |---|---|---|---|---|
-| M1 | before the 5th meeting | PDF report (Labs 1-4), editable UML + ERD, API outline, failure scenarios, repo link | tag `m1` | submitted |
-| M2 | after Week 8 | Working client/server prototype | _TBD_ | planned |
+| M1 | before the 5th meeting | PDF report (Labs 1-4), editable UML + ERD, API outline, failure scenarios, repo link | tag `m1` (commit `fb7b35a`) | submitted |
+| M2 | after Week 8 | Working client/server prototype: Expo app, web service, SQLite, login + authenticated read, database-backed write, NBP boundary with test substitute | tag `m2` (branch `m2`) | ready for submission |
 | M3 | after Week 13 | Network-resilient application + test matrix | _TBD_ | planned |
 | M4 | Week 15 | Final system, report, user manual, presentation, live demo | _TBD_ | planned |
 
