@@ -12,7 +12,7 @@ Recorded on 29.11.2026 on a Linux machine with Node.js 24 (the project needs Nod
 | Lab 07: reject an unauthorised request at the service | transcript 1 and 8 (401); tests "protected endpoints answer 401 ..." and "history and rates are also rejected ..." |
 | Lab 07: signed-in view during connection loss, no invented success | README "Signed-in view during connection loss"; screenshots 11, 12, 16 |
 | Lab 07: valid and rejected access paths | screenshots 02, 03, 05, 16; transcript 1-3, 8 |
-| Lab 07: update README and model where implementation differs | README, `docs/design-changes.md` (changes 11-23); diagrams not yet redrawn (known gap) |
+| Lab 07: update README and model where implementation differs | README, `docs/design-changes.md` (changes 11-23), `docs/model-m2.md` (implemented ERD, components, sequences) |
 | Lab 08: current and historical NBP rates | `GET /rates`, `GET /rates/{code}/history`; screenshots 08-10; transcript 7, 7b |
 | Lab 08: external-data failure shown in the client | screenshots 13-15 (stale banner, 503 message) |
 | Lab 08: authenticated read and database-backed write | screenshots 05-07; transcript 4-6 (SQLite rows) |
