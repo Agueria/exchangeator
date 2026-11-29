@@ -17,7 +17,10 @@ when the mobile connection is slow, interrupted, or lost**.
 
 ## Team
 
-| Name | Student ID | Main responsibility |
+Main responsibilities as planned in M1 (report, section 7). Who implemented which
+part at M2 is recorded in the M2 report (section 10.2).
+
+| Name | Student ID | Main responsibility (M1 plan) |
 |---|---|---|
 | Cem Berk Çakır | 44463 | Mobile client (Expo): screens, offline cache, reconnection and synchronisation |
 | Muhammed Huseyin Ugur | 58758 | Web service, database, authentication, NBP integration, transactions |
@@ -178,7 +181,7 @@ lists every variable with a safe default.
 | Service reachability | `GET /health` | N3, N9 | tests |
 | Registration | `POST /auth/register`: bcrypt hash, four empty wallets in one DB transaction, `409 EMAIL_TAKEN`; app "Create account" screen (logs in afterwards) | F1 | tests, screenshots |
 | Login | `POST /auth/login`: bcrypt check, random 256-bit session token stored in `sessions`, valid 24 h; app Login screen | F2 | tests, screenshots |
-| Logout | `POST /auth/logout` deletes the token; app "Log out" | F3 | tests, screenshots |
+| Logout | `POST /auth/logout` deletes the token; app "Log out" | F3 | tests, curl transcript (`POST /auth/logout 204`) |
 | Authorisation at the service | `Authorization: Bearer <token>` on every endpoint except `/health` and `/auth/register|login`; missing, unknown or expired token -> `401 UNAUTHORIZED`, checked in the service whatever the app shows | F2, F3 | tests, curl transcript |
 | Users connected to their own records | the user id comes only from the token; every wallet/transaction query is filtered by it; another user's `requestId` -> `404` | F9-F11 | `auth.test.js` |
 | Authenticated read | `GET /wallet`: the logged-in user's four simulated balances; app Wallet screen | F9 | tests, screenshots |
@@ -226,6 +229,7 @@ while logged in:
 - The app keeps the session token in memory only: closing the app logs the user out. No offline cache on the device, no automatic retries of reads (N4), no "Status unknown - checking" recovery flow or synchronisation after reconnect (N5, N7-N9): Labs 10-13.
 - Plain HTTP on the local network (demo setup), no login rate limiting.
 - The editable M1 draw.io diagrams are not redrawn; the implemented model (ERD with `rate_history`, components, sequences) is in [docs/model-m2.md](docs/model-m2.md) with Mermaid sources, and every difference is listed in [docs/design-changes.md](docs/design-changes.md).
+- The M2 app was checked as an Expo web build against the real service (screenshots in [docs/evidence/m2/](docs/evidence/m2/)) and bundled for Android with `npx expo export --platform android`; a run in Expo Go on a phone is still to be done.
 - The fixture history covers 2026-08-31..2026-11-27 only; `?days=N` in fixture mode returns the saved days that fall in the range.
 
 ### Progress

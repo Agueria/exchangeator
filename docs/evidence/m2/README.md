@@ -38,7 +38,9 @@ data, logout; the fixture substitute; NBP unreachable (stale data, then 503).
 
 The Expo app was run as a web build in headless Chrome (390 x 844) against the
 real service, SQLite and the live NBP API, because no phone was available on the
-recording machine. The same code runs in Expo Go. The web build needed
+recording machine. The same code was also bundled for Android with
+`npx expo export --platform android` without errors; a run in Expo Go on a
+phone has not been verified yet. The web build needed
 `react-dom`, `react-native-web` and `@expo/metro-runtime`, installed only
 temporarily and not added to `package.json`. "Service unreachable" (11, 12) was
 produced by stopping the service; "NBP unreachable" (13-15) by pointing
@@ -51,7 +53,7 @@ produced by stopping the service; "NBP unreachable" (13-15) by pointing
 | `03-register-email-taken.png` | Registration with a taken email: `409 EMAIL_TAKEN` |
 | `04-register-new-user-own-empty-wallet.png` | New user registered and logged in: only their own, empty wallet |
 | `05-wallet-authenticated-read.png` | Demo user: `GET /wallet` with the Bearer token |
-| `06-fund-db-write.png` | 250.00 PLN added with `POST /wallet/fund` (201) |
+| `06-fund-db-write.png` | 250.00 PLN added with `POST /wallet/fund` (201); after success the amount field is cleared, so it shows its grey placeholder "100.00" again |
 | `07-wallet-after-fund.png` | Wallet after the write, confirmed by the server |
 | `08-rates-nbp-live.png` | Current NBP table C via `GET /rates`, with fetch time |
 | `09-history-usd-30-days.png` | USD history, 30 days, `GET /rates/USD/history?days=30` |

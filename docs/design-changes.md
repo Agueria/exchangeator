@@ -25,8 +25,10 @@ No change to the ERD, the tables or the API contract.
 | 9 | The funding screen already keeps the `requestId` when no answer arrived and reuses it on retry. | Cheap to add now; it is the client half of duplicate protection (N6). The full pending-operation flow is still planned for Lab 10. |
 | 10 | Commas are accepted in amounts ("100,50" becomes "100.50"). | Polish keyboards use a comma as the decimal separator. |
 
-The class diagram (`docs/diagrams/class-mobile.drawio`) and the report will be
-updated with these changes (not yet done at M2).
+These changes are recorded in the M2 report (section 13) and in
+`docs/model-m2.md`, which compares the implemented classes with the M1 diagrams.
+The editable draw.io class diagram (`docs/diagrams/class-mobile.drawio`) still
+shows the M1 design.
 
 ## Lab 07 - Authentication
 
