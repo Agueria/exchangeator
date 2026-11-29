@@ -1,0 +1,30 @@
+flowchart LR
+  subgraph Phone["Mobile app (Expo, mobile/)"]
+    direction TB
+    App["App.js<br/>login gate, tabs, Log out"]
+    Screens["screens/<br/>Login, Register, Wallet,<br/>Add PLN, Rates, Rate history"]
+    Session["api/session.js<br/>token in memory,<br/>401 -> login"]
+    Client["api/client.js<br/>fetch, 10 s timeout,<br/>error kinds, Bearer header"]
+    App --> Screens --> Client
+    Client --- Session
+  end
+  subgraph Service["Web service (Node + Express, server/)"]
+    direction TB
+    Auth["middleware/auth.js<br/>Bearer token -> user id<br/>else 401"]
+    Routes["routes/<br/>auth, wallet, transactions,<br/>rates, health"]
+    Svc["services/<br/>authService, walletService,<br/>rateService"]
+    Boundary["rates/ (external-data boundary)<br/>fetchTableC, fetchSeriesC"]
+    Nbp["nbpSource.js<br/>RATES_SOURCE=nbp"]
+    Fix["fixtureSource.js<br/>RATES_SOURCE=fixture<br/>(test substitute)"]
+    Routes --> Auth
+    Routes --> Svc --> Boundary
+    Boundary --> Nbp
+    Boundary --> Fix
+  end
+  DB[("SQLite file<br/>users, sessions, wallets,<br/>transactions, rate_cache,<br/>rate_history")]
+  NBP["NBP API<br/>api.nbp.pl, table C"]
+  Files["saved NBP answers<br/>src/rates/fixtures/*.json"]
+  Client -- "HTTP JSON over Wi-Fi / LTE<br/>(unreliable segment)" --> Routes
+  Svc --> DB
+  Nbp -- "HTTPS, 5 s timeout" --> NBP
+  Fix --> Files
