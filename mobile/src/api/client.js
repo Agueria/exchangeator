@@ -1,11 +1,12 @@
 import { API_URL, TIMEOUT_MS } from '../config';
+import { getToken, notifyExpired } from './session';
 
 /**
  * kind tells the screen what went wrong:
  *  - 'network'    the request could not reach the service (no connection, wrong address)
  *  - 'timeout'    no answer within 10 seconds (N2)
  *  - 'validation' the service refused the input (400, 409, 422)
- *  - 'auth'       not logged in (401, used from Lab 07)
+ *  - 'auth'       not logged in, wrong password or expired token (401)
  *  - 'server'     the service failed (5xx)
  *  - 'config'     EXPO_PUBLIC_API_URL is missing
  */
@@ -24,7 +25,7 @@ export function kindForStatus(status) {
   return 'server';
 }
 
-export async function request(method, path, body) {
+export async function request(method, path, body, { auth = true } = {}) {
   if (!API_URL) {
     throw new ApiError('config', 'The service address is missing. Set EXPO_PUBLIC_API_URL in mobile/.env.');
   }
@@ -35,7 +36,12 @@ export async function request(method, path, body) {
   try {
     response = await fetch(API_URL + path, {
       method,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        // Lab 07: every protected endpoint needs the session token from POST /auth/login.
+        ...(auth && getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
@@ -59,5 +65,7 @@ export async function request(method, path, body) {
 
   const message = (data && data.error && data.error.message) || `The server answered ${response.status}.`;
   const code = data && data.error ? data.error.code : null;
+  // Token missing or expired: forget it and show the login screen again.
+  if (response.status === 401 && auth) notifyExpired();
   throw new ApiError(kindForStatus(response.status), message, { status: response.status, code });
 }
