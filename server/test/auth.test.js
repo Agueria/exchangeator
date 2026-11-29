@@ -119,3 +119,41 @@ test('a Lab 05 database with the placeholder hash gets the demo password on star
   upgraded.close();
   assert.match(hash, /^\$2[aby]\$/);
 });
+
+test('each user is connected only to their own wallet and transactions (same requestId too)', async () => {
+  await request(app).post('/auth/register').send({ email: 'bob@example.com', password: 'secret123' }).expect(201);
+  const demo = (await login(DEMO).expect(200)).body.token;
+  const bob = (await login({ email: 'bob@example.com', password: 'secret123' }).expect(200)).body.token;
+
+  // The same requestId used by two users is two separate operations (UNIQUE (user_id, request_id)).
+  const requestId = crypto.randomUUID();
+  await request(app).post('/wallet/fund').set(bearer(demo)).send({ requestId, amount: '100.00' }).expect(201);
+  const bobFund = await request(app).post('/wallet/fund').set(bearer(bob)).send({ requestId, amount: '7.00' }).expect(201);
+  assert.equal(bobFund.body.replayed, false);
+
+  const demoList = await request(app).get('/transactions').set(bearer(demo)).expect(200);
+  const bobList = await request(app).get('/transactions').set(bearer(bob)).expect(200);
+  assert.deepEqual(demoList.body.transactions.map((t) => t.amount), ['100.00']);
+  assert.deepEqual(bobList.body.transactions.map((t) => t.amount), ['7.00']);
+
+  const bobOne = await request(app).get(`/transactions/${requestId}`).set(bearer(bob)).expect(200);
+  assert.equal(bobOne.body.transaction.amount, '7.00');
+
+  const demoWallet = await request(app).get('/wallet').set(bearer(demo)).expect(200);
+  const bobWallet = await request(app).get('/wallet').set(bearer(bob)).expect(200);
+  assert.equal(demoWallet.body.balances[0].amount, '100.00');
+  assert.equal(bobWallet.body.balances[0].amount, '7.00');
+
+  // The user id comes only from the token: a userId in the body is ignored.
+  await request(app).post('/wallet/fund').set(bearer(bob)).send({ requestId: crypto.randomUUID(), amount: '1.00', userId: 1 }).expect(201);
+  const demoAfter = await request(app).get('/wallet').set(bearer(demo)).expect(200);
+  assert.equal(demoAfter.body.balances[0].amount, '100.00');
+});
+
+test('history and rates are also rejected at the service without a token, whatever the app shows', async () => {
+  for (const path of ['/rates', '/rates/USD/history', '/transactions/' + crypto.randomUUID()]) {
+    const res = await request(app).get(path).expect(401);
+    assert.equal(res.body.error.code, 'UNAUTHORIZED');
+  }
+  await request(app).post('/auth/logout').expect(401);
+});
