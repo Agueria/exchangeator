@@ -25,5 +25,33 @@ No change to the ERD, the tables or the API contract.
 | 9 | The funding screen already keeps the `requestId` when no answer arrived and reuses it on retry. | Cheap to add now; it is the client half of duplicate protection (N6). The full pending-operation flow is still planned for Lab 10. |
 | 10 | Commas are accepted in amounts ("100,50" becomes "100.50"). | Polish keyboards use a comma as the decimal separator. |
 
-The class diagram (`docs/diagrams/class-mobile.drawio`) and the report will be
-updated with these changes for M2.
+These changes are recorded in the M2 report (section 13) and in
+`docs/model-m2.md`, which compares the implemented classes with the M1 diagrams.
+The editable draw.io class diagram (`docs/diagrams/class-mobile.drawio`) still
+shows the M1 design.
+
+## Lab 07 - Authentication
+
+| # | Change | Reason |
+|---|---|---|
+| 11 | `devUser` and `DEV_USER_ID` are removed; `AuthMiddleware` (`server/src/middleware/auth.js`) maps `Authorization: Bearer <token>` to the user. Routes are unchanged. | As planned in Lab 05 (change 1). |
+| 12 | The login answer also contains `userId` and `email`. | The app shows who is logged in; no extra request. |
+| 13 | The seeded test user gets a real bcrypt hash (password `test1234`); an existing Lab 05 database is upgraded on start. | Demo account for the lab and M2; no manual database edits. |
+| 14 | The app keeps the token in memory only (no secure storage yet). | Keeps M2 small; persistent storage comes with the offline cache (Labs 10-13). |
+
+## Lab 08 - External data (NBP)
+
+| # | Change | Reason |
+|---|---|---|
+| 15 | NBP access is an adapter with one method (`fetchTableC`); `RATES_SOURCE=nbp` uses the live API, `RATES_SOURCE=fixture` a saved real answer. | Documented test substitute: tests and an offline demo never depend on the network. |
+| 16 | `GET /rates` also returns `source` (`nbp`, `fixture` or `cache`). | Makes the boundary visible in the demo. |
+| 17 | The whole table C is requested (`/exchangerates/tables/C/`) instead of one request per currency. | One request gives USD, EUR and GBP with the same table number and date. |
+| 18 | The app's fourth screen (Rates) was added to the two-tab navigation as a third tab. | Still no router needed. |
+| 19 | New table `rate_history (code, effective_date, table_no, bid_e4, ask_e4, fetched_at)`, primary key `(code, effective_date)`. | Historical rates (F6) can be shown when NBP is unreachable; the ERD gets one more entity without relations. |
+| 20 | `GET /rates/{code}/history` also accepts `?from&to` and returns `from`, `to`, `fetchedAt`, `stale`, `source` and the NBP table number per point. | Reproducible tests with the saved series; the client can say when the data was obtained. |
+| 21 | NBP `404 "Brak danych"` for a range is treated as an empty history, not as a failure. | NBP answers 404 for weekend-only ranges. |
+| 22 | The rate history is a view inside the Rates tab (tap a currency), not a separate tab. | Keeps navigation simple. |
+| 23 | Registration screen in the app; after `201` it logs in with the same credentials. | Lab 07 asks for registration and login in the client. |
+
+The ERD (`docs/diagrams/erd.drawio`) and the class diagrams still show the M1
+design and are to be redrawn with changes 7-23.

@@ -55,3 +55,15 @@ CREATE TABLE IF NOT EXISTS rate_cache (
   ask_e4         INTEGER NOT NULL CHECK (ask_e4 > 0),
   fetched_at     TEXT    NOT NULL
 );
+
+-- NBP table C history per currency and publication day (Lab 08, F6).
+-- Filled from GET /rates/{code}/history answers; used when NBP is unreachable.
+CREATE TABLE IF NOT EXISTS rate_history (
+  code           TEXT    NOT NULL CHECK (code IN ('USD', 'EUR', 'GBP')),
+  effective_date TEXT    NOT NULL,
+  table_no       TEXT    NOT NULL,
+  bid_e4         INTEGER NOT NULL CHECK (bid_e4 > 0),
+  ask_e4         INTEGER NOT NULL CHECK (ask_e4 > 0),
+  fetched_at     TEXT    NOT NULL,
+  PRIMARY KEY (code, effective_date)
+);

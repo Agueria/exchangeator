@@ -1,0 +1,29 @@
+sequenceDiagram
+  autonumber
+  participant A as Mobile app
+  participant S as Web service (rateService)
+  participant B as Rate adapter (nbp or fixture)
+  participant N as NBP API / saved file
+  participant D as SQLite
+  A->>S: GET /rates or /rates/USD/history?days=30 + token
+  S->>D: rate_cache younger than 30 min? (current table only)
+  alt fresh cache
+    S-->>A: 200 source=cache, stale=false, fetchedAt
+  else ask the source
+    S->>B: fetchTableC() / fetchSeriesC(code, from, to)
+    B->>N: GET table C (5 s timeout) or read fixture
+    alt valid answer
+      S->>D: store in rate_cache / rate_history
+      S-->>A: 200 source=nbp|fixture, stale=false, fetchedAt
+    else NBP down, timeout, HTTP error or invalid answer
+      S->>D: read saved data
+      alt saved data exists
+        S-->>A: 200 stale=true, source=cache, fetchedAt=save time
+        Note over A: yellow "Rates may be out of date" + save time
+      else nothing saved
+        S-->>A: 503 RATE_UNAVAILABLE
+        Note over A: red "Exchange rates unavailable"
+      end
+    end
+  end
+  Note over A,N: the app never calls NBP directly

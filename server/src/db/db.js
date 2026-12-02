@@ -22,6 +22,11 @@ function openDb(file) {
   if (count === 0) {
     db.exec(SEED);
   }
+
+  // A database created in Lab 05 has a placeholder instead of a password hash
+  // for the test user. Give it the demo password (test1234) from seed.sql.
+  const demoHash = /'(\$2[aby]\$[^']+)'/.exec(SEED)[1];
+  db.prepare("UPDATE users SET password_hash = ? WHERE id = 1 AND password_hash = 'not-set-until-lab-07'").run(demoHash);
   return db;
 }
 

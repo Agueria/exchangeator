@@ -1,0 +1,34 @@
+[
+  {
+    "table": "C",
+    "no": "231/C/NBP/2026",
+    "tradingDate": "2026-11-26",
+    "effectiveDate": "2026-11-27",
+    "rates": [
+      {
+        "currency": "dolar amerykański",
+        "code": "USD",
+        "bid": 4.0381,
+        "ask": 4.1197
+      },
+      {
+        "currency": "euro",
+        "code": "EUR",
+        "bid": 4.4338,
+        "ask": 4.5234
+      },
+      {
+        "currency": "frank szwajcarski",
+        "code": "CHF",
+        "bid": 4.8444,
+        "ask": 4.9422
+      },
+      {
+        "currency": "funt szterling",
+        "code": "GBP",
+        "bid": 5.2941,
+        "ask": 5.4011
+      }
+    ]
+  }
+]
