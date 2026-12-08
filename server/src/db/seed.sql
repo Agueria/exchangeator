@@ -1,8 +1,8 @@
 -- Test data for development. Runs only when the users table is empty.
--- The password hash is a placeholder until login is implemented in Lab 07.
+-- Demo login: test@exchangeator.local / test1234 (bcrypt hash below, cost 10).
 
 INSERT INTO users (id, email, password_hash, created_at)
-VALUES (1, 'test@exchangeator.local', 'not-set-until-lab-07', '2026-11-18T00:00:00Z');
+VALUES (1, 'test@exchangeator.local', '$2b$10$2NN4joP/OwYmNB2GzWHuh.I9B7TGaX4RNRyGRq/0JEIo3ePHuT4Wi', '2026-11-18T00:00:00Z');
 
 INSERT INTO wallets (user_id, currency, balance_minor, updated_at) VALUES
   (1, 'PLN', 0, '2026-11-18T00:00:00Z'),

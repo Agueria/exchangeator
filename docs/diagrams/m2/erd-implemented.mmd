@@ -1,0 +1,48 @@
+erDiagram
+  users ||--o{ sessions : "logs in"
+  users ||--|{ wallets : "has 4 (PLN USD EUR GBP)"
+  users ||--o{ transactions : "makes"
+  users {
+    INTEGER id PK
+    TEXT email UK "lower case"
+    TEXT password_hash "bcrypt, cost 10"
+    TEXT created_at "ISO 8601 UTC"
+  }
+  sessions {
+    TEXT token PK "64 hex chars, random"
+    INTEGER user_id FK
+    TEXT expires_at "login + 24 h"
+  }
+  wallets {
+    INTEGER user_id PK, FK
+    TEXT currency PK "PLN USD EUR GBP"
+    INTEGER balance_minor "grosz or cents, >= 0"
+    TEXT updated_at
+  }
+  transactions {
+    INTEGER id PK
+    INTEGER user_id FK "UNIQUE with request_id"
+    TEXT request_id "UUID from the app"
+    TEXT type "FUND BUY SELL"
+    TEXT currency
+    INTEGER amount_minor
+    INTEGER rate_e4 "NULL for FUND"
+    INTEGER pln_minor
+    TEXT created_at
+  }
+  rate_cache {
+    TEXT code PK "USD EUR GBP"
+    TEXT table_no "e.g. 231/C/NBP/2026"
+    TEXT effective_date
+    INTEGER bid_e4
+    INTEGER ask_e4
+    TEXT fetched_at
+  }
+  rate_history {
+    TEXT code PK "USD EUR GBP"
+    TEXT effective_date PK
+    TEXT table_no
+    INTEGER bid_e4
+    INTEGER ask_e4
+    TEXT fetched_at "NEW at M2"
+  }

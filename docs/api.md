@@ -54,7 +54,7 @@ Registration also creates four wallet rows (PLN, USD, EUR, GBP) with balance 0.
 ```
 Request:  { "email": "anna@example.com", "password": "secret123" }
 200 OK
-{ "token": "b1e4...9c", "expiresAt": "2026-11-05T14:32:00Z" }
+{ "token": "b1e4...9c", "expiresAt": "2026-11-05T14:32:00Z", "userId": 7, "email": "anna@example.com" }
 ```
 Errors: `401 INVALID_CREDENTIALS`.
 
@@ -74,6 +74,7 @@ Errors: `401 UNAUTHORIZED`.
   "effectiveDate": "2026-10-12",
   "fetchedAt": "2026-11-04T14:30:12Z",
   "stale": false,
+  "source": "nbp",
   "rates": [
     { "code": "USD", "bid": "3.8813", "ask": "3.9597" },
     { "code": "EUR", "bid": "4.2121", "ask": "4.2971" },
@@ -82,15 +83,27 @@ Errors: `401 UNAUTHORIZED`.
 }
 ```
 `stale: true` means NBP could not be reached and the cached table is returned.
+`source` is `nbp` (fetched now), `cache` (from `rate_cache`, younger than 30 min,
+or stale) or `fixture` (test substitute, `RATES_SOURCE=fixture`).
 Errors: `401 UNAUTHORIZED`, `503 RATE_UNAVAILABLE` (no cached table at all).
 
 ### GET /rates/{code}/history?days=30
 
+Also `?from=2026-11-01&to=2026-11-27` instead of `days`.
+
 ```
 200 OK
-{ "code": "USD", "points": [ { "date": "2026-10-12", "bid": "3.8813", "ask": "3.9597" } ] }
+{
+  "code": "USD", "from": "2026-11-23", "to": "2026-11-29",
+  "fetchedAt": "2026-11-29T08:04:40Z", "stale": false, "source": "nbp",
+  "points": [ { "date": "2026-11-23", "table": "227/C/NBP/2026", "bid": "4.0115", "ask": "4.0925" } ]
+}
 ```
-Errors: `400 VALIDATION_ERROR` (unknown code, days not 1-90), `503 RATE_UNAVAILABLE`.
+`days` counts Polish calendar days up to today; NBP publishes on business days
+only, so a range may have fewer points or none (`"points": []`).
+`stale: true` / `source: "cache"`: NBP could not be reached, points stored earlier are returned.
+Errors: `400 VALIDATION_ERROR` (unknown code, days not 1-90, bad dates, range over 90 days or in the future),
+`401 UNAUTHORIZED`, `503 RATE_UNAVAILABLE` (NBP unreachable and nothing stored for the range).
 
 ### GET /wallet
 

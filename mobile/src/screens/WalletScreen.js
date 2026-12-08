@@ -54,7 +54,9 @@ export default function WalletScreen({ wallet, onWallet }) {
       {state === 'error' ? (
         <>
           <Notice tone={error.kind === 'network' || error.kind === 'timeout' ? 'warning' : 'error'} title="Could not load the wallet">
-            {error.message}
+            {wallet && (error.kind === 'network' || error.kind === 'timeout')
+              ? `${error.message} The balances above are the last ones the server confirmed (at ${timeOf(wallet.asOf)}); nothing has changed on this device since.`
+              : error.message}
           </Notice>
           <Pressable style={styles.button} onPress={load}>
             <Text style={styles.buttonText}>Try again</Text>

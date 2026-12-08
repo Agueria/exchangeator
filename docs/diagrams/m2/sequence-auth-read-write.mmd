@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant A as Mobile app
+  participant S as Web service
+  participant D as SQLite
+  U->>A: email + password, "Log in"
+  A->>S: POST /auth/login
+  S->>D: SELECT user, bcrypt compare
+  alt wrong email or password
+    S-->>A: 401 INVALID_CREDENTIALS (no session)
+  else correct
+    S->>D: INSERT sessions (random token, +24 h)
+    S-->>A: 200 { token, expiresAt }
+  end
+  A->>S: GET /wallet + Authorization: Bearer token
+  S->>D: token -> user id, SELECT wallets WHERE user_id
+  S-->>A: 200 balances (authenticated read)
+  U->>A: "Add 250.00 PLN"
+  A->>S: POST /wallet/fund { requestId, amount } + token
+  S->>D: BEGIN, INSERT transactions, UPDATE wallets, COMMIT
+  S-->>A: 201 (repeat with same requestId: 200 replayed)
+  Note over A,S: no token, unknown or expired token -> 401 at the service, whatever the app shows
+  Note over A: no answer -> "No connection" / "No answer yet", never "Added"
